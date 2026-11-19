@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TV 홈</title>
+  <link rel="preload" href="assets/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="launcher.css">
+</head>
+<body>
+  <!-- 포커스한 서비스 색으로 바뀌는 배경 빛 -->
+  <div class="ambient" aria-hidden="true">
+    <div class="glow netflix"></div>
+    <div class="glow disney"></div>
+    <div class="glow youtube"></div>
+    <div class="glow neutral"></div>
+  </div>
+
+  <header class="top">
+    <div class="greeting">
+      <div class="hello" id="hello"></div>
+      <div class="question">무엇을 볼까요?</div>
+    </div>
+    <div class="clock">
+      <div class="time" id="time"></div>
+      <div class="date" id="date"></div>
+    </div>
+  </header>
+
+  <main class="home">
+    <div class="tiles" id="tiles"></div>
+    <div class="actions">
+      <div class="hint" id="hint">
+        <span class="ok-dot" aria-hidden="true"></span>
+        가운데 버튼을 누르면 바로 열려요
+      </div>
+      <button class="help" id="help">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>
+        문제 해결
+      </button>
+    </div>
+  </main>
+
+  <footer class="bottom">
+    <div class="chip">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      <span>Btv로 돌아갈 땐 <b>외부입력 → Btv</b> 다음 <b>홈</b></span>
+    </div>
+    <div class="chip" id="phone-remote">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+      <span id="phone-remote-text">폰 리모컨 확인 중…</span>
+    </div>
+  </footer>
+
+  <!-- 복구 메뉴 (스펙 결정 13): 오른쪽에서 밀려 나오는 패널 -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="sheet" id="recovery" aria-hidden="true">
+    <div class="sheet-head">
+      <h2>문제 해결</h2>
+      <p>필요한 항목을 고르세요</p>
+    </div>
+    <ul class="menu" id="recovery-menu">
+      <li class="menu-highlight" aria-hidden="true"></li>
+    </ul>
+    <p class="sheet-foot"><kbd>이전</kbd> 버튼을 누르면 닫혀요</p>
+  </aside>
+
+  <!-- 확인 창 -->
+  <div class="modal" id="confirm" hidden>
+    <div class="modal-card">
+      <div class="modal-icon" id="confirm-icon"></div>
+      <h2 id="confirm-title"></h2>
+      <p class="modal-body" id="confirm-body"></p>
+      <div class="confirm-buttons" id="confirm-buttons"></div>
+    </div>
+  </div>
+
+  <!-- 폰 리모컨 QR -->
+  <div class="modal" id="qr" hidden>
+    <div class="modal-card qr-card">
+      <h2>폰 리모컨</h2>
+      <p class="modal-body">같은 와이파이의 휴대폰 카메라로 찍으세요</p>
+      <div class="qr-box"><img id="qr-img" alt="폰 리모컨 접속 QR 코드"></div>
+      <p class="qr-url" id="qr-url"></p>
+      <p class="qr-pin" id="qr-pin"></p>
+      <p class="sheet-foot"><kbd>이전</kbd> 버튼을 누르면 닫혀요</p>
+    </div>
+  </div>
+
+  <div class="loading" id="loading" hidden>
+    <img class="loading-logo" id="loading-logo" alt="">
+    <div class="loading-bar"><span></span></div>
+    <div class="loading-text" id="loading-text"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="banner" id="banner" hidden></div>
+  <div class="dev-legend" id="dev-legend" hidden></div>
+
+  <script src="../shared/keys.js"></script>
+  <script src="launcher.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "$comment": "Btv 리모컨 버튼 → PC 키 매핑의 단일 원본(스펙 결정 5). pcKey는 IR 장치 펌웨어가 보내는 키이고, 런처·확장·관리 프로그램은 이 키로 버튼을 알아본다. 형식: 'Ctrl+Alt+Shift+B'처럼 수식키+키. 키는 영문 한 글자, 숫자 한 글자, 또는 KeyboardEvent.code 이름(ArrowUp, Enter 등). ir은 펌웨어 '코드 읽기' 모드로 수집한 IR 코드(아직 미수집이면 null).",
+  "version": 1,
+  "buttons": {
+    "up":       { "label": "방향키 위",     "pcKey": "ArrowUp",          "ir": null },
+    "down":     { "label": "방향키 아래",   "pcKey": "ArrowDown",        "ir": null },
+    "left":     { "label": "방향키 왼쪽",   "pcKey": "ArrowLeft",        "ir": null },
+    "right":    { "label": "방향키 오른쪽", "pcKey": "ArrowRight",       "ir": null },
+    "ok":       { "label": "가운데(⏯)",     "pcKey": "Enter",            "ir": null },
+    "back":     { "label": "이전(↩)",       "pcKey": "Ctrl+Alt+Shift+B", "ir": null },
+    "exit":     { "label": "나가기",        "pcKey": "Ctrl+Alt+Shift+X", "ir": null },
+    "home":     { "label": "홈",            "pcKey": "Ctrl+Alt+Shift+H", "ir": null },
+    "shortcut": { "label": "바로가기",      "pcKey": "Ctrl+Alt+Shift+S", "ir": null },
+    "rewind":   { "label": "빨강 ⏪",       "pcKey": "Ctrl+Alt+Shift+R", "ir": null },
+    "forward":  { "label": "파랑 ⏩",       "pcKey": "Ctrl+Alt+Shift+F", "ir": null },
+    "ch_up":    { "label": "채널 ▲",        "pcKey": "Ctrl+Alt+Shift+U", "ir": null },
+    "ch_down":  { "label": "채널 ▼",        "pcKey": "Ctrl+Alt+Shift+D", "ir": null },
+    "star":     { "label": "* (문자 지움)", "pcKey": "Ctrl+Alt+Shift+K", "ir": null },
+    "hash":     { "label": "# (문자 변환)", "pcKey": "Ctrl+Alt+Shift+M", "ir": null },
+    "num1":     { "label": "1",             "pcKey": "1",                "ir": null },
+    "num2":     { "label": "2",             "pcKey": "2",                "ir": null },
+    "num3":     { "label": "3",             "pcKey": "3",                "ir": null },
+    "num4":     { "label": "4",             "pcKey": "4",                "ir": null },
+    "num5":     { "label": "5",             "pcKey": "5",                "ir": null },
+    "num6":     { "label": "6",             "pcKey": "6",                "ir": null },
+    "num7":     { "label": "7",             "pcKey": "7",                "ir": null },
+    "num8":     { "label": "8",             "pcKey": "8",                "ir": null },
+    "num9":     { "label": "9",             "pcKey": "9",                "ir": null },
+    "num0":     { "label": "0",             "pcKey": "0",                "ir": null }
+  }
+}
