@@ -1,0 +1,143 @@
+// 주입 스크립트 시험: 넷플릭스 비슷한 가짜 화면(tests/fixtures)에 묶음을 넣고 리모컨 키를 눌러 본다.
+// 실행: node tests/inject.e2e.js   (레포 루트를 http://127.0.0.1:8765 로 띄워 둔 상태여야 한다)
+// 캡처는 .shots/ 에 저장된다.
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const { chromium } = require('playwright-core');
+const { bundle } = require('../tools/bundle.js');
+
+const BASE = process.env.BASE || 'http://127.0.0.1:8765';
+const SHOTS = path.join(__dirname, '..', '.shots');
+fs.mkdirSync(SHOTS, { recursive: true });
+
+const K = {
+  back: 'Control+Alt+Shift+KeyB',
+  rewind: 'Control+Alt+Shift+KeyR',
+  forward: 'Control+Alt+Shift+KeyF',
+  chUp: 'Control+Alt+Shift+KeyU',
+  chDown: 'Control+Alt+Shift+KeyD',
+  star: 'Control+Alt+Shift+KeyK',
+  hash: 'Control+Alt+Shift+KeyM',
+};
+
+let pass = 0, fail = 0;
+function check(name, ok, detail) {
+  if (ok) { pass++; console.log(`  ok   ${name}`); }
+  else { fail++; console.log(`  FAIL ${name}${detail !== undefined ? '  → ' + JSON.stringify(detail) : ''}`); }
+}
+
+(async () => {
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript({ content: bundle({ site: 'netflix', launcherUrl: BASE + '/launcher/' }) });
+
+  const state = () => page.evaluate(() => window.__settop && window.__settop.state());
+  const cur = async () => (await state()).current;
+  const press = async (k, wait = 250) => { await page.keyboard.press(k); await page.waitForTimeout(wait); };
+  const shot = (n) => page.screenshot({ path: path.join(SHOTS, n + '.png') });
+  const typeKeys = async (digits) => {
+    for (const d of digits.split(' ')) {
+      if (d === '>') { await press('ArrowRight', 60); continue; }
+      for (const k of d) await press(k, 60);
+    }
+  };
+
+  // ---------- 목록 화면 ----------
+  console.log('목록 화면');
+  await page.goto(BASE + '/tests/fixtures/browse.html');
+  await page.waitForTimeout(900);
+  check('처음 포커스는 왼쪽 위(홈)', (await cur()) === '홈', await cur());
+  await press('ArrowDown', 500);
+  check('아래 → 첫 줄 첫 카드', (await cur()) === '지금 1', await cur());
+  for (let i = 0; i < 5; i++) await press('ArrowRight', 150);
+  check('오른쪽 5번 → 6번째 카드', (await cur()) === '지금 6', await cur());
+  await shot('e2e-01-row');
+  await press('ArrowRight', 1200);
+  check('줄 끝에서 오른쪽 → 줄 화살표로 다음 묶음(7번째 카드)', (await cur()) === '지금 7', await cur());
+  await press('ArrowDown', 600);
+  check('아래 → 둘째 줄', /^한국/.test(await cur()), await cur());
+  await press('Enter', 600);
+  check('확인 → 상세 창 안의 재생 버튼', (await cur()) === '▶ 재생', await cur());
+  await shot('e2e-02-modal');
+  await press('ArrowRight');
+  check('상세 창 안에서만 이동(닫기)', (await cur()) === '닫기', await cur());
+  await press('Enter', 600);
+  check('닫기 → 상세 창 닫힘', await page.evaluate(() => document.querySelector('.modal').hidden));
+
+  // ---------- 검색 ----------
+  console.log('검색');
+  for (let i = 0; i < 6; i++) await press('ArrowUp', 200);
+  for (let i = 0; i < 8; i++) await press('ArrowRight', 120);
+  check('위·오른쪽 → 검색 버튼', (await cur()) === '검색', await cur());
+  await press('Enter', 900);
+  check('검색 버튼 → 입력 패널이 자동으로 열림', (await state()).panel === true, await state());
+  await typeKeys('0 12 5 > 5 221 0');
+  const v1 = await page.evaluate(() => document.querySelector('.searchInput').value);
+  check('천지인으로 "안녕" 입력 → 검색창 값', v1 === '안녕', v1);
+  const results = await page.evaluate(() => document.querySelectorAll('#results a').length);
+  check('입력하자마자 검색 결과가 갱신됨', results === 6, results);
+  await shot('e2e-03-search-panel');
+  await press(K.back, 1200);
+  check('이전 → 패널 닫히고 결과로 포커스 이동', !(await state()).panel && /결과 1/.test(await cur()), await state());
+  await shot('e2e-04-search-results');
+
+  // ---------- 플레이어 ----------
+  console.log('재생 화면');
+  await page.goto(BASE + '/tests/fixtures/watch/index.html');
+  await page.waitForTimeout(600);
+  check('재생 화면 인식', (await state()).player === true, await state());
+  await press(K.chUp, 150);
+  await press(K.chUp, 400);
+  const rate = await page.evaluate(() => document.getElementById('v').playbackRate);
+  check('채널▲ 두 번 → 1.5배', rate === 1.5, rate);
+  await shot('e2e-05-player-rate');
+  await press('ArrowRight');
+  await press('ArrowUp');
+  await press(K.rewind);
+  const log = await page.evaluate(() => document.getElementById('log').textContent.trim());
+  check('좌우는 사이트로 그대로(10초 이동), 위아래 음량은 막고, ⏪는 왼쪽 키로 변환', log === 'seek+10 seek-10', log);
+  await press(K.chDown, 150);
+  await press(K.chDown, 150);
+  await press(K.chDown, 150);
+  await press(K.chDown, 150);
+  const rate2 = await page.evaluate(() => document.getElementById('v').playbackRate);
+  check('채널▼ 여러 번 → 최저 0.5배에서 멈춤', rate2 === 0.5, rate2);
+  await press(K.back, 900);
+  check('이전 → 재생 종료(목록으로)', /browse\.html/.test(page.url()), page.url());
+
+  // ---------- 로그인 ----------
+  console.log('로그인');
+  await page.goto(BASE + '/tests/fixtures/login.html');
+  await page.waitForTimeout(900);
+  check('로그인 화면 첫 포커스 = 이메일 입력란', (await cur()) === 'userLoginId', await cur());
+  await typeKeys('2 2 > 2');
+  check('숫자키를 누르면 바로 패널이 열리고 영문 소문자로 시작', (await state()).panel === true);
+  await press('ArrowDown');
+  await press('ArrowRight');
+  await press('Enter');
+  await shot('e2e-06-login-keyboard');
+  await press(K.back, 900);
+  const email = await page.evaluate(() => document.querySelector('[name=userLoginId]').value);
+  check('영문 연타 + 화면 자판 "@"', email === 'ba@', email);
+  check('입력 후 포커스가 비밀번호 칸으로', (await cur()) === 'password', await cur());
+  await press('Enter', 500);
+  await press(K.hash, 100); // abc → ABC
+  await typeKeys('8 8 8');
+  await press(K.hash, 100); // ABC → 123
+  await typeKeys('1 2');
+  await shot('e2e-07-password');
+  await press(K.back, 900);
+  const pw = await page.evaluate(() => document.querySelector('[name=password]').value);
+  check('비밀번호: 대문자 + 숫자', pw === 'V12', pw);
+  await press('Enter', 500);
+  const out = await page.evaluate(() => document.getElementById('out').textContent);
+  check('아래로 이동해 로그인 버튼 누름', out === '로그인: ba@ / 3자', out);
+
+  check('페이지 오류 없음', errors.length === 0, errors);
+  console.log(`\n${pass}/${pass + fail} 통과`);
+  await browser.close();
+  process.exit(fail ? 1 : 0);
+})();

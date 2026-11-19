@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>가짜 OTT 목록</title>
+<!-- 넷플릭스와 비슷한 구조(줄마다 좌우 화살표로 넘기는 슬라이더, 상세 창, 검색창)를 흉내 낸 시험용 화면 -->
+<style>
+  body { margin: 0; background: #141414; color: #fff; font-family: sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; gap: 24px; align-items: center; padding: 18px 48px; background: #000; }
+  header a { color: #ddd; text-decoration: none; font-size: 18px; }
+  .searchBox { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .searchInput { display: none; font-size: 18px; padding: 6px 10px; width: 260px; }
+  .searchInput.open { display: block; }
+  .lolomoRow { position: relative; margin: 36px 0; }
+  .lolomoRow h2 { margin: 0 48px 10px; font-size: 22px; }
+  .sliderMask { overflow: hidden; padding: 0 48px; }
+  .sliderContent { display: flex; transition: transform 300ms; }
+  .title-card-container { flex: 0 0 calc(100% / 6); padding: 0 4px; box-sizing: border-box; }
+  .title-card-container a { display: block; aspect-ratio: 16/9; border-radius: 6px; color: #fff; text-decoration: none;
+    display: grid; place-items: center; font-size: 20px; font-weight: 700; }
+  .handle { position: absolute; top: 40px; bottom: 0; width: 44px; border: 0; background: rgba(0,0,0,.5); color: #fff; font-size: 28px; }
+  .handlePrev { left: 0; } .handleNext { right: 0; }
+  #results { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 0 48px; }
+  #results a { aspect-ratio: 16/9; background: #444; color: #fff; display: grid; place-items: center; border-radius: 6px; text-decoration: none; }
+  .modal { position: fixed; inset: 10vh 20vw; background: #222; border-radius: 12px; padding: 40px; z-index: 10; }
+  .modal[hidden] { display: none; }
+  .modal .play { display: inline-block; padding: 14px 28px; background: #fff; color: #000; border-radius: 6px; text-decoration: none; font-weight: 700; }
+  .modal button { margin-left: 16px; padding: 14px 28px; }
+</style></head>
+<body>
+<header>
+  <a href="#home">홈</a><a href="#series">시리즈</a><a href="#movies">영화</a><a href="#new">NEW!</a>
+  <div class="searchBox">
+    <button class="searchTab" aria-label="검색">🔍</button>
+    <input class="searchInput" type="text" data-uia="search-box-input" placeholder="제목, 사람, 장르">
+  </div>
+</header>
+<section id="results"></section>
+<main id="rows"></main>
+<div class="modal" role="dialog" aria-modal="true" hidden>
+  <h1 id="modal-title"></h1>
+  <a class="play" href="watch/index.html">▶ 재생</a>
+  <button class="close">닫기</button>
+</div>
+<script>
+  const colors = ['#8e2b2b', '#2b4f8e', '#2b8e5a', '#8e6d2b', '#6a2b8e'];
+  const rows = document.getElementById('rows');
+  ['지금 뜨는 콘텐츠', '한국 드라마', '예능', '영화', '다큐멘터리'].forEach((name, r) => {
+    const row = document.createElement('div');
+    row.className = 'lolomoRow';
+    row.innerHTML = `<h2>${name}</h2><div class="sliderMask"><div class="sliderContent"></div></div>
+      <button class="handle handlePrev">‹</button><button class="handle handleNext">›</button>`;
+    const content = row.querySelector('.sliderContent');
+    for (let i = 1; i <= 12; i++) {
+      const c = document.createElement('div');
+      c.className = 'title-card-container';
+      c.innerHTML = `<a href="#title-${r}-${i}" style="background:${colors[r]}">${name.slice(0, 2)} ${i}</a>`;
+      content.appendChild(c);
+    }
+    let page = 0;
+    const go = (d) => { page = Math.max(0, Math.min(1, page + d)); content.style.transform = `translateX(${-page * 100}%)`; };
+    row.querySelector('.handleNext').onclick = () => go(1);
+    row.querySelector('.handlePrev').onclick = () => go(-1);
+    rows.appendChild(row);
+  });
+  const modal = document.querySelector('.modal');
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('.title-card-container a, #results a');
+    if (a) { e.preventDefault(); document.getElementById('modal-title').textContent = a.textContent; modal.hidden = false; }
+  });
+  modal.querySelector('.close').onclick = () => { modal.hidden = true; };
+  const input = document.querySelector('.searchInput');
+  document.querySelector('.searchTab').onclick = () => { input.classList.add('open'); input.focus(); };
+  input.addEventListener('input', () => {
+    const q = input.value.trim();
+    const res = document.getElementById('results');
+    res.innerHTML = q ? Array.from({ length: 6 }, (_, i) => `<a href="#r${i}">"${q}" 결과 ${i + 1}</a>`).join('') : '';
+    rows.style.display = q ? 'none' : '';
+  });
+</script>
+</body></html>

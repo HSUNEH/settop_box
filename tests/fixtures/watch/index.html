@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>가짜 플레이어</title>
+<style>body{margin:0;background:#000;color:#fff;font-family:sans-serif}video{width:100vw;height:100vh;background:#111;display:block}
+#log{position:fixed;left:20px;bottom:20px;font-size:18px}</style></head>
+<body><video id="v" muted></video><div id="log"></div>
+<script>
+  // 넷플릭스 플레이어처럼 좌우 화살표 = 10초 이동, 위아래 = 음량
+  const log = (t) => { document.getElementById('log').textContent += t + ' '; };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') log('seek-10');
+    if (e.key === 'ArrowRight') log('seek+10');
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') log('volume');
+  });
+</script></body></html>

@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>가짜 로그인</title>
+<style>body{background:#000;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0}
+form{display:flex;flex-direction:column;gap:16px;width:420px}input{font-size:20px;padding:12px}button{font-size:20px;padding:12px}</style></head>
+<body><form onsubmit="event.preventDefault();document.getElementById('out').textContent='로그인: '+this.userLoginId.value+' / '+this.password.value.length+'자'">
+<h1>로그인</h1>
+<input name="userLoginId" type="text" autocomplete="email" placeholder="이메일 주소 또는 휴대폰 번호">
+<input name="password" type="password" placeholder="비밀번호">
+<button type="submit" data-uia="login-submit-button">로그인</button>
+<p id="out"></p></form></body></html>

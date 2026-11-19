@@ -1,0 +1,13 @@
+{
+  "$comment": "주입 순서. 관리 프로그램과 시험 도구가 이 순서대로 이어 붙여 한 덩어리로 넣는다. 맨 앞에는 window.__SETTOP_CONFIG__ 설정이 붙는다.",
+  "files": [
+    "shared/keys.js",
+    "inject/hangul.js",
+    "inject/sites.js",
+    "inject/ui.js",
+    "inject/focus.js",
+    "inject/panel.js",
+    "inject/player.js",
+    "inject/main.js"
+  ]
+}

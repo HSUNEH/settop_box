@@ -1,0 +1,13 @@
+{
+  "name": "settop-box",
+  "private": true,
+  "description": "윈도우 미니PC를 Btv 리모컨으로 쓰는 TV 셋톱박스",
+  "scripts": {
+    "test": "node tests/hangul.test.js && node tests/inject.e2e.js",
+    "test:unit": "node tests/hangul.test.js",
+    "test:e2e": "node tests/inject.e2e.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
+  }
+}
