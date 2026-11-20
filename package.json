@@ -3,9 +3,11 @@
   "private": true,
   "description": "윈도우 미니PC를 Btv 리모컨으로 쓰는 TV 셋톱박스",
   "scripts": {
-    "test": "node tests/hangul.test.js && node tests/inject.e2e.js",
-    "test:unit": "node tests/hangul.test.js",
-    "test:e2e": "node tests/inject.e2e.js"
+    "test": "node tests/hangul.test.js && node tests/inject.e2e.js && npm run test:agent",
+    "test:unit": "node tests/hangul.test.js && go test ./...",
+    "test:e2e": "node tests/inject.e2e.js",
+    "test:agent": "go build -o dist/settop ./cmd/settop && node tests/agent.e2e.js",
+    "build:win": "GOOS=windows GOARCH=amd64 go build -ldflags \"-H=windowsgui -s -w\" -o dist/settop.exe ./cmd/settop"
   },
   "devDependencies": {
     "playwright-core": "1.56.1"

@@ -93,6 +93,15 @@
     <div class="loading-text" id="loading-text"></div>
   </div>
 
+  <!-- 대기(잠금) 화면: Btv를 보는 동안 리모컨이 PC에 반응하지 않게(스펙 결정 26) -->
+  <div class="lock" id="lock" hidden>
+    <div class="lock-time" id="lock-time"></div>
+    <div class="lock-date" id="lock-date"></div>
+    <p class="lock-title">TV로 보려면 <b>홈</b> 버튼을 <b>두 번</b> 누르세요</p>
+    <p class="lock-sub">Btv를 보는 동안에는 리모컨이 이 화면에 반응하지 않아요</p>
+    <div class="lock-keys" aria-hidden="true"><span class="lock-key" id="lock-key1">홈</span><span class="lock-key" id="lock-key2">홈</span></div>
+  </div>
+
   <div class="toast" id="toast"></div>
   <div class="banner" id="banner" hidden></div>
   <div class="dev-legend" id="dev-legend" hidden></div>

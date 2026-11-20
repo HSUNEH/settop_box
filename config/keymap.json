@@ -11,6 +11,7 @@
     "exit":     { "label": "나가기",        "pcKey": "Ctrl+Alt+Shift+X", "ir": null },
     "home":     { "label": "홈",            "pcKey": "Ctrl+Alt+Shift+H", "ir": null },
     "shortcut": { "label": "바로가기",      "pcKey": "Ctrl+Alt+Shift+S", "ir": null },
+    "input":    { "label": "TV 외부입력",   "pcKey": "Ctrl+Alt+Shift+I", "ir": null },
     "rewind":   { "label": "빨강 ⏪",       "pcKey": "Ctrl+Alt+Shift+R", "ir": null },
     "forward":  { "label": "파랑 ⏩",       "pcKey": "Ctrl+Alt+Shift+F", "ir": null },
     "ch_up":    { "label": "채널 ▲",        "pcKey": "Ctrl+Alt+Shift+U", "ir": null },

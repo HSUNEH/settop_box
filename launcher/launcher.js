@@ -43,7 +43,8 @@
 
   // ---------- 관리 프로그램 API ----------
   async function api(path, opts) {
-    const res = await fetch('/api/' + path, { cache: 'no-store', ...opts });
+    // X-Settop: 관리 프로그램이 다른 웹 페이지의 요청을 거절하는 데 쓰는 표시(스펙 결정 22)
+    const res = await fetch('/api/' + path, { cache: 'no-store', ...opts, headers: { 'X-Settop': '1' } });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const type = res.headers.get('content-type') || '';
     return type.includes('json') ? res.json() : null;
@@ -86,6 +87,8 @@
       h < 22 ? '좋은 저녁이에요' : '편안한 밤 되세요';
     $('time').textContent = now.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
     $('date').textContent = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
+    $('lock-time').textContent = $('time').textContent;
+    $('lock-date').textContent = $('date').textContent;
   }
 
   // ---------- 폰 리모컨 정보 ----------
@@ -172,7 +175,12 @@
     $('loading-text').textContent = which === 'loginUrl' ? `${service.name} 로그인 화면 여는 중…` : `${service.name} 여는 중…`;
     $('loading').hidden = false;
     // 로딩 화면이 한 번 그려진 뒤 이동
-    setTimeout(() => { location.href = service[which]; }, 250);
+    // 관리 프로그램이 있으면 그쪽에서 연다(유튜브 TV 화면은 그 탭에만 스마트TV 사용자 에이전트를 씌워야 해서)
+    setTimeout(() => {
+      const url = service[which];
+      if (typeof window.settopHost === 'function') window.settopHost(JSON.stringify({ type: 'open', url }));
+      else location.href = url;
+    }, 250);
   }
 
   // 목록형 레이어(복구 메뉴, 확인 창 공용)
@@ -333,10 +341,40 @@
   const { keys, error: keymapError } = await SettopKeys.load('../config/keymap.json', { dev: DEV });
   if (keymapError) banner('리모컨 설정 파일을 읽지 못했어요. 방향키와 가운데 버튼만 동작해요. 관리자에게 알려주세요.');
 
+  // ---------- 대기(잠금) 화면(스펙 결정 26) ----------
+  // 관리 프로그램이 launcher/#locked 로 보내면 켜진다. 잠긴 동안에는 홈 말고는 모든 버튼을 무시하고,
+  // 홈은 관리 프로그램에 알린다(홈 두 번이면 관리 프로그램이 잠금을 풀고 launcher/ 로 보낸다).
+  const hasHost = () => typeof window.settopHost === 'function';
+  const isLocked = () => !$('lock').hidden;
+  let lockKeyTimer = 0;
+  function lockHint(n) {
+    $('lock-key1').classList.toggle('on', n >= 1);
+    $('lock-key2').classList.toggle('on', n >= 2);
+    clearTimeout(lockKeyTimer);
+    if (n) lockKeyTimer = setTimeout(() => lockHint(0), 1500);
+  }
+  window.__settopLockHint = () => lockHint(1); // 관리 프로그램이 첫 번째 홈을 받았을 때 부른다
+  function setLocked(on) {
+    if (on === isLocked()) return;
+    $('lock').hidden = !on;
+    lockHint(0);
+    if (on) { while (layers.length > 1) pop(); }
+  }
+  let localHomeAt = 0; // 관리 프로그램 없이(개발 중) 볼 때만 쓰는 홈 두 번
+  function onLockedKey(btn) {
+    if (btn !== 'home') return;
+    if (hasHost()) { window.settopHost(JSON.stringify({ type: 'home' })); return; }
+    const now = Date.now();
+    if (now - localHomeAt < 1500) { localHomeAt = 0; lockHint(2); setTimeout(() => { setLocked(false); history.replaceState(null, '', location.pathname + location.search); }, 250); }
+    else { localHomeAt = now; lockHint(1); }
+  }
+
   document.addEventListener('keydown', (e) => {
     const btn = keys.buttonFor(e);
     if (!btn) return;
     e.preventDefault();
+    if (isLocked()) { onLockedKey(btn); return; }
+    if (btn === 'input' && !hasHost()) { setLocked(true); return; } // 개발 중 미리 보기
     if (!$('loading').hidden) return; // 서비스로 넘어가는 중
     const L = top();
     switch (btn) {
@@ -371,15 +409,19 @@
   setInterval(loadInfo, 60000);
 
   // 다른 화면에서 바로가기 버튼 → 관리 프로그램/확장이 launcher/#recovery 로 보낸다
-  if (location.hash === '#recovery') openRecovery();
-  window.addEventListener('hashchange', () => { if (location.hash === '#recovery') openRecovery(); });
+  const onHash = () => {
+    setLocked(location.hash === '#locked');
+    if (location.hash === '#recovery') openRecovery();
+  };
+  onHash();
+  window.addEventListener('hashchange', onHash);
 
   // 뒤로 가기로 돌아왔을 때 "여는 중" 화면이 남지 않게
   window.addEventListener('pageshow', () => { $('loading').hidden = true; });
 
   if (DEV) {
     const lines = ['[dev] 키 안내', '방향키 / Enter: 이동·선택'];
-    const names = { back: '이전', exit: '나가기', home: '홈', shortcut: '바로가기(문제 해결)' };
+    const names = { back: '이전', exit: '나가기', home: '홈', shortcut: '바로가기(문제 해결)', input: '외부입력(잠금)' };
     for (const [id, codes] of Object.entries(keys.devAliases)) {
       if (names[id]) lines.push(`${codes.join(', ')}: ${names[id]}`);
     }

@@ -426,6 +426,38 @@ kbd {
 @keyframes rise { from { opacity: 0; transform: translateY(3vh) scale(0.94); } to { opacity: 1; transform: none; } }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
+/* ---------- 대기(잠금) 화면 ---------- */
+.lock {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: #000000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  animation: fade-in 400ms var(--ease);
+}
+.lock[hidden] { display: none; }
+.lock-time { font-size: 9vw; font-weight: 300; letter-spacing: -0.03em; line-height: 1; }
+.lock-date { font-size: 1.8vw; color: var(--muted); margin-top: 1.5vh; }
+.lock-title { font-size: 2.4vw; font-weight: 700; margin: 9vh 0 1.2vh; }
+.lock-title b { color: #ffd84d; }
+.lock-sub { font-size: 1.4vw; color: var(--faint); margin: 0; }
+.lock-keys { display: flex; gap: 1.2vw; margin-top: 5vh; }
+.lock-key {
+  min-width: 6vw;
+  padding: 1.2vh 1.4vw;
+  border-radius: 1vw;
+  border: 0.18vw solid var(--line);
+  color: var(--muted);
+  font-size: 1.6vw;
+  font-weight: 700;
+  transition: transform 300ms var(--spring), background 200ms var(--ease), color 200ms var(--ease);
+}
+.lock-key.on { background: #ffd84d; border-color: #ffd84d; color: #000; transform: scale(1.12); }
+
 /* ---------- 알림 ---------- */
 .toast {
   position: fixed;

@@ -9,6 +9,7 @@
     exit: ['Backspace'],
     home: ['KeyH'],
     shortcut: ['KeyS'],
+    input: ['KeyL'],
     rewind: ['Comma'],
     forward: ['Period'],
     ch_up: ['BracketRight'],

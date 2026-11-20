@@ -5,11 +5,31 @@
   if (window.top !== window || window.__settop) return;
 
   const cfg = window.__SETTOP_CONFIG__ || {};
+  const keymapForAll = SettopKeys.create(cfg.keymap || { buttons: {} }, { dev: !!cfg.dev });
+  const hostSend = (msg) => { if (typeof window.settopHost === 'function') window.settopHost(JSON.stringify(msg)); };
+
+  // ---------- 모든 페이지(런처 포함): 대기(잠금) 관련(스펙 결정 26) ----------
+  // 리모컨을 누를 때마다 관리 프로그램에 알린다(5분 동안 입력이 없으면 잠그는 데 쓴다. 1초에 한 번만).
+  // TV 외부입력 버튼은 Btv로 넘어간다는 뜻이므로 관리 프로그램에 잠금을 부탁한다.
+  let lastActivity = 0;
+  addEventListener('keydown', (e) => {
+    const btn = keymapForAll.buttonFor(e);
+    if (!btn) return;
+    if (btn === 'input') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      hostSend({ type: 'lock' });
+      return;
+    }
+    const now = Date.now();
+    if (now - lastActivity > 1000) { lastActivity = now; hostSend({ type: 'activity' }); }
+  }, true);
+
   const site = SettopSites.match(location.hostname, cfg.siteOverride);
   if (!site) return; // 런처 등 대상 아닌 페이지
 
   const launcherUrl = cfg.launcherUrl || 'http://127.0.0.1:8765/launcher/';
-  const keys = SettopKeys.create(cfg.keymap || { buttons: {} }, { dev: !!cfg.dev });
+  const keys = keymapForAll;
   const ui = SettopUI;
 
   // ---------- 관리 프로그램과 연결 ----------

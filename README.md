@@ -13,7 +13,10 @@
 - `inject/` — 넷플릭스·디즈니+·유튜브 페이지에 넣는 조작 코드(포커스 이동, 천지인 입력 패널, 재생 조작). 순서는 `inject/manifest.json`
 - `tools/bundle.js` — 주입 코드를 한 덩어리로 묶기
 - `tools/dev-browser.js` — Mac에서 실제 사이트에 주입해 보는 개발 도구
-- `tests/` — 천지인 단위 시험, 가짜 화면(`tests/fixtures/`) 통합 시험
+- `cmd/settop`, `internal/` — 관리 프로그램(Go). 브라우저 띄우기·감시·조작 코드 주입, 런처 API, 폰 리모컨, TV/PC 모드, 전역 홈 키
+- `remote/` — 폰 웹 리모컨 화면
+- `assets.go` — 웹 파일(런처·폰 리모컨·주입 스크립트·키 매핑)을 실행 파일 안에 넣는다
+- `tests/` — 천지인 단위 시험, 가짜 화면(`tests/fixtures/`) 통합 시험, 관리 프로그램 통합 시험
 
 ## 런처를 Mac에서 보기
 
@@ -30,8 +33,24 @@ open "http://127.0.0.1:8765/launcher/?dev"
 ```sh
 npm install
 python3 -m http.server 8765 --bind 127.0.0.1 &   # 통합 시험용
-npm test            # 천지인 35개 + 가짜 화면 통합 25개 (캡처: .shots/)
+npm test            # 천지인 35개 + 가짜 화면 통합 25개 + 관리 프로그램 41개 (캡처: .shots/)
 ```
+
+관리 프로그램 시험에는 Go가 필요하다(`brew install go`). 유튜브 항목은 인터넷이 없으면 건너뛴다.
+
+## 관리 프로그램
+
+```sh
+npm run build:win                      # dist/settop.exe (윈도우용, 창 없는 프로그램)
+go run ./cmd/settop --dev --browser-mode window   # Mac에서 돌려 보기
+```
+
+- 런처: `http://127.0.0.1:8780/launcher/`, 폰 리모컨: `http://<PC 주소>:8781` (PIN은 런처 하단)
+- 데이터 폴더: 윈도우 `%LOCALAPPDATA%\Settop`(Mac `~/.settop`) — `state.json`(PIN), `settop.log`, 브라우저 프로필
+- `settop.exe --tv`: 떠 있는 관리 프로그램을 TV 모드로 되돌린다(바탕화면 "TV 모드" 바로가기용)
+- 브라우저는 Edge 키오스크 → Edge 앱 전체화면 → Chrome 키오스크 → Chrome 앱 전체화면 순으로 시도하고, 디버깅 연결이 열린 방식을 기억한다
+- 대기(잠금): Btv 리모컨 외부입력 버튼을 누르거나 입력 없이 5분(`--lock-idle`, 재생 중 제외)이면 대기 화면으로 잠그고 리모컨을 무시한다. 홈 두 번으로 푼다. Mac 개발 별칭: L = 외부입력
+- 윈도우에서만 하는 일(Mac에서는 시험 못 함): 전역 홈·바로가기 키, 브라우저 창 앞으로 가져오기, 터치패드 진짜 커서, PC 재시작, 탐색기 켜고 끄기
 
 ## 실제 넷플릭스·디즈니+에서 해 보기 (Mac)
 

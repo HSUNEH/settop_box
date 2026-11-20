@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d12">
+  <title>TV 폰 리모컨</title>
+  <link rel="stylesheet" href="remote.css">
+</head>
+<body>
+  <!-- 로그인 -->
+  <main id="login" class="view" hidden>
+    <div class="login-card">
+      <div class="logo-dot"></div>
+      <h1>TV 폰 리모컨</h1>
+      <p class="muted">TV 화면 아래에 보이는 4자리 PIN을 넣어 주세요</p>
+      <form id="login-form" autocomplete="off">
+        <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" aria-label="PIN">
+        <button type="submit" class="primary">연결</button>
+      </form>
+      <p id="login-error" class="error" role="alert"></p>
+    </div>
+  </main>
+
+  <!-- 리모컨 -->
+  <main id="app" class="view" hidden>
+    <header class="top">
+      <h1 id="title">TV 리모컨</h1>
+      <span id="mode" class="pill">연결 중</span>
+    </header>
+
+    <button id="unlock" class="primary unlock" data-action="unlock" hidden>🔓 TV가 대기 화면이에요 — 잠금 해제</button>
+
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="remote" class="on">리모컨</button>
+      <button role="tab" data-tab="pad">터치패드</button>
+      <button role="tab" data-tab="admin">관리</button>
+    </nav>
+
+    <!-- 리모컨 탭 -->
+    <section id="tab-remote" class="tab on">
+      <div class="dpad">
+        <button class="d up" data-btn="up" aria-label="위">▲</button>
+        <button class="d left" data-btn="left" aria-label="왼쪽">◀</button>
+        <button class="d ok" data-btn="ok" aria-label="확인">확인</button>
+        <button class="d right" data-btn="right" aria-label="오른쪽">▶</button>
+        <button class="d down" data-btn="down" aria-label="아래">▼</button>
+      </div>
+      <div class="row3">
+        <button data-btn="back">↩ 이전</button>
+        <button data-btn="home" class="accent">⌂ 홈</button>
+        <button data-btn="exit">나가기</button>
+      </div>
+      <div class="row4">
+        <button data-btn="rewind">⏪ 10초</button>
+        <button data-btn="forward">10초 ⏩</button>
+        <button data-btn="ch_down">느리게</button>
+        <button data-btn="ch_up">빠르게</button>
+      </div>
+
+      <form id="text-form" class="text-send">
+        <input id="text" placeholder="글자 보내기 (검색어·비밀번호)" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="submit" class="primary">보내기</button>
+      </form>
+      <p class="muted small">TV에서 입력란을 먼저 고른 뒤 보내세요. 보낸 글자는 저장하지 않아요.</p>
+
+      <details class="numpad-wrap">
+        <summary>숫자 버튼 (천지인)</summary>
+        <div class="numpad">
+          <button data-btn="num1">1<small>ㅣ</small></button>
+          <button data-btn="num2">2<small>ㆍ</small></button>
+          <button data-btn="num3">3<small>ㅡ</small></button>
+          <button data-btn="num4">4<small>ㄱㅋ</small></button>
+          <button data-btn="num5">5<small>ㄴㄹ</small></button>
+          <button data-btn="num6">6<small>ㄷㅌ</small></button>
+          <button data-btn="num7">7<small>ㅂㅍ</small></button>
+          <button data-btn="num8">8<small>ㅅㅎ</small></button>
+          <button data-btn="num9">9<small>ㅈㅊ</small></button>
+          <button data-btn="star">*<small>지움</small></button>
+          <button data-btn="num0">0<small>ㅇㅁ</small></button>
+          <button data-btn="hash">#<small>변환</small></button>
+        </div>
+      </details>
+    </section>
+
+    <!-- 터치패드 탭 -->
+    <section id="tab-pad" class="tab">
+      <div id="pad" class="pad">
+        <span>한 손가락: 커서 이동 · 톡: 클릭<br>두 손가락: 스크롤</span>
+      </div>
+      <div class="row2">
+        <button id="pad-click" class="primary">클릭</button>
+        <button data-btn="back">↩ 이전</button>
+      </div>
+      <label class="switch-row">
+        <span><b>포커스 기능</b><br><small class="muted">노란 테두리 조작. 화면 조작이 이상하면 끄고 터치패드를 쓰세요</small></span>
+        <input type="checkbox" class="focus-toggle" checked>
+      </label>
+    </section>
+
+    <!-- 관리 탭 -->
+    <section id="tab-admin" class="tab">
+      <label class="switch-row">
+        <span><b>포커스 기능</b><br><small class="muted">끄면 리모컨 방향키가 사이트에 그대로 가요</small></span>
+        <input type="checkbox" class="focus-toggle" checked>
+      </label>
+      <div class="list">
+        <button data-btn="shortcut">🛠 문제 해결 메뉴 열기</button>
+        <button data-action="lock">🔒 대기 화면으로 잠그기</button>
+        <button data-action="restart-browser" data-confirm="앱(브라우저)을 다시 시작할까요?">↻ 앱 다시 시작</button>
+        <button data-action="pc-mode" data-confirm="TV 화면을 닫고 PC 바탕화면으로 나갈까요? 리모컨 홈 버튼으로 돌아옵니다.">🖥 PC 모드로 나가기</button>
+        <button data-action="tv-mode">📺 TV 모드로 돌아오기</button>
+        <button data-action="restart-pc" data-confirm="PC를 다시 시작할까요? 1~2분 걸려요." class="danger">⏻ PC 다시 시작</button>
+        <button id="freeze" data-action="test/freeze" data-confirm="시험용: 브라우저를 멈춥니다. 홈 버튼으로 복구되는지 확인하세요." class="danger" hidden>🧪 브라우저 멈추기(시험)</button>
+      </div>
+      <p class="muted small">제목을 3초 누르면 시험 버튼이 보여요.</p>
+    </section>
+
+    <div id="toast" class="toast" role="status"></div>
+  </main>
+
+  <script src="remote.js"></script>
+</body>
+</html>
