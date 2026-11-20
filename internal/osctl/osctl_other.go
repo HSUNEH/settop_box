@@ -32,3 +32,6 @@ func StopExplorer() error            { log.Print("(개발 환경) 탐색기 종�
 func Reboot() error                  { log.Print("(개발 환경) PC 다시 시작 생략"); return nil }
 func Suspend(pid int) error          { return syscall.Kill(pid, syscall.SIGSTOP) }
 func KillTree(pid int) error         { return syscall.Kill(pid, syscall.SIGKILL) }
+
+// SetupUser: 개발 환경에서는 할 일이 없다.
+func SetupUser(shellCmd string) error { return nil }

@@ -15,6 +15,8 @@
 - `tools/dev-browser.js` — Mac에서 실제 사이트에 주입해 보는 개발 도구
 - `cmd/settop`, `internal/` — 관리 프로그램(Go). 브라우저 띄우기·감시·조작 코드 주입, 런처 API, 폰 리모컨, TV/PC 모드, 전역 홈 키
 - `remote/` — 폰 웹 리모컨 화면
+- `install/` — 윈도우 설치 스크립트(`install.cmd` → `install.ps1`)
+- `docs/pc-checklist.md` — PC 앞에서 성공 기준 1~7을 확인하는 절차
 - `assets.go` — 웹 파일(런처·폰 리모컨·주입 스크립트·키 매핑)을 실행 파일 안에 넣는다
 - `tests/` — 천지인 단위 시험, 가짜 화면(`tests/fixtures/`) 통합 시험, 관리 프로그램 통합 시험
 
@@ -37,6 +39,18 @@ npm test            # 천지인 35개 + 가짜 화면 통합 25개 + 관리 프�
 ```
 
 관리 프로그램 시험에는 Go가 필요하다(`brew install go`). 유튜브 항목은 인터넷이 없으면 건너뛴다.
+
+## PC에 설치
+
+```sh
+npm run package:win      # dist/settop-win.zip (settop.exe + install.cmd + install.ps1 + 체크리스트)
+```
+
+PC의 관리자 계정에서 압축을 풀고 `install.cmd`를 더블클릭한다. TV 전용 계정 만들기, 자동 로그인(동의 후),
+자동 실행, 방화벽, Edge·Chrome 팝업 정책, 업데이트 재시작 억제, 전원을 설정한다.
+TV 계정의 첫 로그인 때 관리 프로그램이 셸 교체·알림 끄기를 넣고, 두 번째 부팅부터 작업 표시줄 없이 런처만 뜬다.
+옵션: `-AlwaysOn`(절전 안 함, 결정 17), `-NoShell`(셸 교체 대신 전체화면으로 덮기), `-EnableWake`(IR 장치 꽂은 뒤), `-Uninstall`.
+그다음 `docs/pc-checklist.md` 순서대로 확인한다.
 
 ## 관리 프로그램
 
