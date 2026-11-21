@@ -9,12 +9,16 @@
     '[tabindex]:not([tabindex="-1"])',
   ].join(',');
   const STRONG = 'a[href],button,input,textarea,select';
+  const SAME_LINE = 100000;
+  // 처음 포커스: 화면에 글자 입력란(로그인 이메일 등)이 있으면 거기서 시작
+  const TEXT_INPUT = 'input[type="email"],input[type="text"],input[type="tel"],input[type="password"],input[type="search"],input:not([type])';
   const MIN_SIZE = 12;
 
   function create(site, ui, opts) {
     const paused = (opts && opts.paused) || (() => false);
     const sel = site.extra ? BASE_SEL + ',' + site.extra : BASE_SEL;
-    const state = { current: null, enabled: true, url: location.href, busy: false };
+    // auto: 지금 포커스를 사용자가 아니라 pickInitial이 골랐다(나중에 입력란이 나타나면 그리로 옮긴다)
+    const state = { current: null, enabled: true, url: location.href, busy: false, auto: false };
 
     // ---------- 후보 모으기 ----------
     function roots() {
@@ -37,7 +41,22 @@
       if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
       if (el.disabled) return false;
       if (site.onlyOnscreenX && (r.right <= 4 || r.left >= innerWidth - 4)) return false;
+      if (el.matches('input,textarea,select') && clipped(el, r)) return false;
       return true;
+    }
+
+    // 바깥 상자(overflow: hidden 등)에 잘려 안 보이는지. 넷플릭스 로그인 화면은 높이 0인 상자 안에
+    // 비밀번호 칸을 숨겨 둔다(2026-11-21). 모든 후보에 하면 느려서 글자 입력란만 본다.
+    function clipped(el, r) {
+      for (let a = el.parentElement, i = 0; a && a !== document.body && i < 12; a = a.parentElement, i++) {
+        const cs = getComputedStyle(a);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const ar = a.getBoundingClientRect();
+        const w = Math.min(r.right, ar.right) - Math.max(r.left, ar.left);
+        const h = Math.min(r.bottom, ar.bottom) - Math.max(r.top, ar.top);
+        if (w < MIN_SIZE || h < MIN_SIZE) return true;
+      }
+      return false;
     }
 
     function topModal() {
@@ -91,16 +110,22 @@
         perpGap = Math.max(0, -overlap);
         perpCenter = Math.abs(bcx - acx);
       }
-      // 같은 줄(세로로 겹침)·같은 열(가로로 겹침)에 있는 요소를 항상 먼저 고른다
-      return overlap > 0 ? primary + perpCenter * 0.15 : 100000 + primary + perpGap * 3;
+      if (overlap > 0) return primary + perpCenter * 0.15;
+      // 좌우: 같은 줄(세로로 겹침)에 있는 요소를 항상 먼저 고른다(줄 바꾸기는 하지 않음, move 참고).
+      if (dir === 'left' || dir === 'right') return SAME_LINE + primary + perpGap * 3;
+      // 위아래: 같은 열(가로로 겹침)을 우선하되 거리도 따진다. 열만 따지면 넷플릭스 로그인 화면에서
+      // 로고 → 아래 입력란을 건너뛰고 화면 맨 아래 같은 열의 링크로 갔다(2026-11-21).
+      return primary + perpGap * 2 + 40;
     }
-    const SAME_LINE = 100000;
 
     function pickInitial(list) {
       list = list || candidates();
       if (!list.length) return null;
       const active = document.activeElement;
       if (active && list.includes(active) && active.matches('input,textarea')) return active;
+      const onscreen = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+      const input = list.find((el) => el.matches(TEXT_INPUT) && onscreen(el));
+      if (input) return input;
       // 화면 안에 보이는 것 중 왼쪽 위
       let best = null, bestScore = Infinity;
       for (const el of list) {
@@ -132,10 +157,24 @@
       }
     }
 
+    // 화면에 보이는 글자 입력란(사이트가 커서를 둔 칸 먼저). 입력란이 늦게 뜨는 로그인 화면용(디즈니+).
+    function visibleTextInput() {
+      const ok = (el) => el && el.matches && el.matches(TEXT_INPUT) && visible(el) && (!topModal() || topModal().contains(el)) &&
+        (() => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })();
+      const a = document.activeElement;
+      if (ok(a)) return a;
+      for (const el of document.querySelectorAll(TEXT_INPUT)) if (ok(el)) return el;
+      return null;
+    }
+
     function ensureCurrent() {
       if (location.href !== state.url) { state.url = location.href; state.current = null; }
       trackModal();
-      if (!valid(state.current)) state.current = pickInitial();
+      if (!valid(state.current)) { state.current = pickInitial(); state.auto = true; }
+      else if (state.auto && !state.current.matches(TEXT_INPUT)) {
+        const input = visibleTextInput();
+        if (input) state.current = input;
+      }
       return state.current;
     }
 
@@ -153,6 +192,7 @@
 
     function set(el) {
       state.current = el;
+      state.auto = false;
       if (el) reveal(el);
       draw();
     }
@@ -253,6 +293,7 @@
       set,
       draw,
       setEnabled(on) { state.enabled = !!on; draw(); },
+      visibleTextInput,
     };
   }
 

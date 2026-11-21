@@ -56,10 +56,26 @@
     },
   };
 
+  // 리모컨 버튼은 Ctrl+Alt+Shift+글자로 들어온다. 버튼 키는 위에서 가로채지만 수식키(Ctrl·Alt·Shift)의
+  // 눌림·뗌과 조합 키의 keyup은 사이트까지 간다. 유튜브 TV는 이걸 받으면 바로 뒤에 보내는 Escape(이전)를
+  // 무시했다(2026-11-21 실험: 3번 중 0번 → 숨긴 뒤 3번 중 3번 성공). 사이트는 수식키를 쓰지 않으므로 모두 숨긴다.
+  // 버튼 처리 리스너보다 나중에 등록해야 한다(같은 단계의 리스너는 등록 순서대로 불린다).
+  const MODIFIER_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta']);
+  function hideModifierKeys() {
+    for (const type of ['keydown', 'keyup']) {
+      addEventListener(type, (e) => {
+        if (MODIFIER_KEYS.has(e.key) || e.ctrlKey || e.altKey || e.metaKey) e.stopImmediatePropagation();
+      }, true);
+    }
+  }
+
   // ---------- 유튜브: 키 변환만 ----------
   if (site.mode === 'passthrough') {
     addEventListener('keydown', (e) => {
       if (e.__settopSynthetic) return;
+      // 개발 모드에서 Escape는 '이전'의 별칭인데, '이전'을 유튜브에 전할 때 보내는 키도 Escape다.
+      // 맨 Escape를 다시 '이전'으로 잡으면 무한 반복이 되므로 그대로 유튜브에 넘긴다.
+      if (e.code === 'Escape' && !e.ctrlKey && !e.altKey && !e.shiftKey) return;
       const btn = keys.buttonFor(e);
       if (!btn) return;
       const take = () => { e.preventDefault(); e.stopImmediatePropagation(); };
@@ -79,6 +95,7 @@
         if (v) { v.currentTime += btn === 'forward' ? 10 : -10; ui.osd(btn === 'forward' ? '10초 앞으로 ▶▶' : '◀◀ 10초 뒤로'); }
       }
     }, true);
+    hideModifierKeys();
     window.__settop = { site: site.id };
     return;
   }
@@ -124,7 +141,12 @@
         return;
       default:
         if (/^num\d$|^star$|^hash$/.test(btn)) {
-          const cur = focus.current();
+          let cur = focus.current();
+          // 테두리는 다른 곳에 있어도 사이트가 입력란에 커서를 두었으면 그 칸에 쓴다(숫자가 그대로 들어가지 않게)
+          if (!(cur && cur.matches('input,textarea'))) {
+            const a = document.activeElement;
+            if (a && a === focus.visibleTextInput()) { cur = a; focus.set(a); }
+          }
           if (cur && cur.matches('input,textarea')) {
             take();
             panel.open(cur);
@@ -146,6 +168,7 @@
   }
 
   addEventListener('keydown', onKey, true);
+  hideModifierKeys();
 
   // ---------- 포커스 고장 안내(스펙 결정 14) ----------
   if (site.focusRequired) {

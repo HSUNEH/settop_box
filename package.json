@@ -8,7 +8,11 @@
     "test:e2e": "node tests/inject.e2e.js",
     "test:agent": "go build -o dist/settop ./cmd/settop && node tests/agent.e2e.js",
     "build:win": "GOOS=windows GOARCH=amd64 go build -ldflags \"-H=windowsgui -s -w\" -o dist/settop.exe ./cmd/settop",
-    "package:win": "sh tools/package-win.sh"
+    "package:win": "sh tools/package-win.sh",
+    "firmware:build": "sh tools/firmware.sh --compile-only",
+    "firmware:flash": "sh tools/firmware.sh",
+    "ir:learn": "node tools/ir-learn.js",
+    "ir:monitor": "node tools/ir-learn.js --monitor"
   },
   "devDependencies": {
     "playwright-core": "1.56.1"
