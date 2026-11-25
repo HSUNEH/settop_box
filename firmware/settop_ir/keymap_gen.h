@@ -33,6 +33,8 @@ const KeyEntry KEYMAP_KEYS[] PROGMEM = {
   {"forward", 'f', MOD_CTRL | MOD_ALT | MOD_SHIFT, 0},
   {"ch_up", 'u', MOD_CTRL | MOD_ALT | MOD_SHIFT, 0},
   {"ch_down", 'd', MOD_CTRL | MOD_ALT | MOD_SHIFT, 0},
+  {"vol_up", 'v', MOD_CTRL | MOD_ALT | MOD_SHIFT, 1},
+  {"vol_down", 'n', MOD_CTRL | MOD_ALT | MOD_SHIFT, 1},
   {"star", 'k', MOD_CTRL | MOD_ALT | MOD_SHIFT, 1},
   {"hash", 'm', MOD_CTRL | MOD_ALT | MOD_SHIFT, 0},
   {"num1", '1', 0, 0},
@@ -61,18 +63,20 @@ const char IR_10[] PROGMEM = "NEC:80:60";
 const char IR_11[] PROGMEM = "NEC:80:63";
 const char IR_12[] PROGMEM = "NEC:80:40";
 const char IR_13[] PROGMEM = "NEC:80:41";
-const char IR_14[] PROGMEM = "NEC:80:2A";
-const char IR_15[] PROGMEM = "NEC:80:2B";
-const char IR_16[] PROGMEM = "NEC:80:21";
-const char IR_17[] PROGMEM = "NEC:80:22";
-const char IR_18[] PROGMEM = "NEC:80:23";
-const char IR_19[] PROGMEM = "NEC:80:24";
-const char IR_20[] PROGMEM = "NEC:80:25";
-const char IR_21[] PROGMEM = "NEC:80:26";
-const char IR_22[] PROGMEM = "NEC:80:27";
-const char IR_23[] PROGMEM = "NEC:80:28";
-const char IR_24[] PROGMEM = "NEC:80:29";
-const char IR_25[] PROGMEM = "NEC:80:20";
+const char IR_14[] PROGMEM = "NEC:80:43";
+const char IR_15[] PROGMEM = "NEC:80:42";
+const char IR_16[] PROGMEM = "NEC:80:2A";
+const char IR_17[] PROGMEM = "NEC:80:2B";
+const char IR_18[] PROGMEM = "NEC:80:21";
+const char IR_19[] PROGMEM = "NEC:80:22";
+const char IR_20[] PROGMEM = "NEC:80:23";
+const char IR_21[] PROGMEM = "NEC:80:24";
+const char IR_22[] PROGMEM = "NEC:80:25";
+const char IR_23[] PROGMEM = "NEC:80:26";
+const char IR_24[] PROGMEM = "NEC:80:27";
+const char IR_25[] PROGMEM = "NEC:80:28";
+const char IR_26[] PROGMEM = "NEC:80:29";
+const char IR_27[] PROGMEM = "NEC:80:20";
 
 const IrEntry KEYMAP_IR[] PROGMEM = {
   {IR_0, 0},  // up
@@ -89,17 +93,19 @@ const IrEntry KEYMAP_IR[] PROGMEM = {
   {IR_11, 11},  // forward
   {IR_12, 12},  // ch_up
   {IR_13, 13},  // ch_down
-  {IR_14, 14},  // star
-  {IR_15, 15},  // hash
-  {IR_16, 16},  // num1
-  {IR_17, 17},  // num2
-  {IR_18, 18},  // num3
-  {IR_19, 19},  // num4
-  {IR_20, 20},  // num5
-  {IR_21, 21},  // num6
-  {IR_22, 22},  // num7
-  {IR_23, 23},  // num8
-  {IR_24, 24},  // num9
-  {IR_25, 25},  // num0
+  {IR_14, 14},  // vol_up
+  {IR_15, 15},  // vol_down
+  {IR_16, 16},  // star
+  {IR_17, 17},  // hash
+  {IR_18, 18},  // num1
+  {IR_19, 19},  // num2
+  {IR_20, 20},  // num3
+  {IR_21, 21},  // num4
+  {IR_22, 22},  // num5
+  {IR_23, 23},  // num6
+  {IR_24, 24},  // num7
+  {IR_25, 25},  // num8
+  {IR_26, 26},  // num9
+  {IR_27, 27},  // num0
 };
-const uint8_t KEYMAP_IR_COUNT = 26;
+const uint8_t KEYMAP_IR_COUNT = 28;

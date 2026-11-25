@@ -1,3 +1,4 @@
 node_modules/
 .shots/
 dist/
+ir-test-result.txt

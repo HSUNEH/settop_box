@@ -69,6 +69,8 @@ func main() {
 	flag.CommandLine.Parse(args)
 	cfg.BrowserArgs = extra
 	tvUser := info.isTVUser()
+	// 설치된 TV 계정에서만 PC 모드가 로그아웃한다(개발 중 관리자 계정이 로그아웃되지 않게)
+	cfg.SignOutOnPC = info != nil && info.TVUser != "" && tvUser
 
 	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {
 		fmt.Fprintln(os.Stderr, err)

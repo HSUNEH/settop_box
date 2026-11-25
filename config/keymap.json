@@ -16,6 +16,8 @@
     "forward":  { "label": "파랑 ⏩",       "pcKey": "Ctrl+Alt+Shift+F", "ir": "NEC:80:63" },
     "ch_up":    { "label": "채널 ▲",        "pcKey": "Ctrl+Alt+Shift+U", "ir": "NEC:80:40" },
     "ch_down":  { "label": "채널 ▼",        "pcKey": "Ctrl+Alt+Shift+D", "ir": "NEC:80:41" },
+    "vol_up":   { "label": "음량 +",        "pcKey": "Ctrl+Alt+Shift+V", "ir": "NEC:80:43" },
+    "vol_down": { "label": "음량 -",        "pcKey": "Ctrl+Alt+Shift+N", "ir": "NEC:80:42" },
     "star":     { "label": "* (문자 지움)", "pcKey": "Ctrl+Alt+Shift+K", "ir": "NEC:80:2A" },
     "hash":     { "label": "# (문자 변환)", "pcKey": "Ctrl+Alt+Shift+M", "ir": "NEC:80:2B" },
     "num1":     { "label": "1",             "pcKey": "1",                "ir": "NEC:80:21" },

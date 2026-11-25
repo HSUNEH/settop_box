@@ -51,6 +51,10 @@ func (a *Agent) localHandler() http.Handler {
 		writeJSON(w, ok)
 		go a.Reboot()
 	})
+	post("/api/power-off", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, ok)
+		go a.PowerOff()
+	})
 	post("/api/pin/regenerate", func(w http.ResponseWriter, r *http.Request) {
 		pin, err := a.state.RegeneratePIN()
 		if err != nil {
@@ -247,6 +251,7 @@ func (a *Agent) remoteHandler() http.Handler {
 	})
 	api("/api/restart-browser", func(r *http.Request) error { go a.RestartBrowser(); return nil })
 	api("/api/restart-pc", func(r *http.Request) error { go a.Reboot(); return nil })
+	api("/api/power-off", func(r *http.Request) error { go a.PowerOff(); return nil })
 	api("/api/tv-mode", func(r *http.Request) error { go a.EnterTVMode(); return nil })
 	api("/api/pc-mode", func(r *http.Request) error { go a.EnterPCMode(); return nil })
 	api("/api/test/freeze", func(r *http.Request) error { return a.Freeze() })

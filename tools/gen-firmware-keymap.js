@@ -11,7 +11,7 @@ const SRC = path.join(ROOT, 'config', 'keymap.json');
 const OUT = path.join(ROOT, 'firmware', 'settop_ir', 'keymap_gen.h');
 
 // 누르고 있으면 반복해서 보내는 버튼
-const REPEAT = new Set(['up', 'down', 'left', 'right', 'star']);
+const REPEAT = new Set(['up', 'down', 'left', 'right', 'star', 'vol_up', 'vol_down']);
 
 const NAMED = {
   ArrowUp: 'KEY_UP_ARROW',

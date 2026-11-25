@@ -30,8 +30,12 @@ func ExplorerRunning() bool          { return false }
 func StartExplorer() error           { log.Print("(개발 환경) 탐색기 시작 생략"); return nil }
 func StopExplorer() error            { log.Print("(개발 환경) 탐색기 종료 생략"); return nil }
 func Reboot() error                  { log.Print("(개발 환경) PC 다시 시작 생략"); return nil }
+func PowerOff() error                { log.Print("(개발 환경) PC 끄기 생략"); return nil }
+func SignOut() error                 { return ErrUnsupported }
 func Suspend(pid int) error          { return syscall.Kill(pid, syscall.SIGSTOP) }
 func KillTree(pid int) error         { return syscall.Kill(pid, syscall.SIGKILL) }
+
+func ChangeVolume(delta int) (int, error) { return 0, ErrUnsupported }
 
 // SetupUser: 개발 환경에서는 할 일이 없다.
 func SetupUser(shellCmd string) error { return nil }

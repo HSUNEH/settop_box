@@ -134,7 +134,7 @@
     paint();
   }
 
-  // 홈: 타일 3개(가로) + 아래 "문제 해결" 버튼
+  // 홈: 타일 3개(가로) + 아래 "문제 해결" 버튼 + 그 아래 "PC 모드" 버튼
   const tilesEl = $('tiles');
   const tileEls = SERVICES.map((s) => {
     const wrap = document.createElement('div');
@@ -146,24 +146,32 @@
     return wrap.firstElementChild;
   });
   const helpEl = $('help');
+  const pcEl = $('pc-mode-btn');
+  const HELP = SERVICES.length;
+  const PC = SERVICES.length + 1;
 
   const savedIndex = Number(store.get('launcher.lastTile'));
   const homeLayer = {
     index: Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex < SERVICES.length ? savedIndex : 0,
     lastTile: 0,
-    items: () => [...tileEls, helpEl],
+    items: () => [...tileEls, helpEl, pcEl],
     move(dir) {
-      const onHelp = this.index === SERVICES.length;
-      if (onHelp) {
+      if (this.index === PC) {
+        if (dir === 'up') this.index = HELP;
+        return;
+      }
+      if (this.index === HELP) {
         if (dir === 'up') this.index = this.lastTile;
+        else if (dir === 'down') this.index = PC;
         return;
       }
       if (dir === 'left' && this.index > 0) this.index--;
       else if (dir === 'right' && this.index < SERVICES.length - 1) this.index++;
-      else if (dir === 'down') { this.lastTile = this.index; this.index = SERVICES.length; }
+      else if (dir === 'down') { this.lastTile = this.index; this.index = HELP; }
     },
     ok() {
-      if (this.index === SERVICES.length) { openRecovery(); return; }
+      if (this.index === HELP) { openRecovery(); return; }
+      if (this.index === PC) { PC_MODE.run(); return; }
       store.set('launcher.lastTile', String(this.index));
       openService(SERVICES[this.index], 'url');
     },
@@ -203,6 +211,15 @@
   }
 
   // ---------- 복구 메뉴 ----------
+  // PC 모드 = TV 계정 로그아웃(스펙 결정 24). 윈도우 로그인 화면에서 관리자 계정을 고른다.
+  const PC_MODE = {
+    icon: 'desktop', label: 'PC 모드로 나가기', desc: 'TV 계정에서 로그아웃해요 · 키보드·마우스 필요',
+    run: () => confirmThen({
+      title: 'PC 모드로 나갈까요?', body: 'TV 계정에서 로그아웃하고 윈도우 로그인 화면이 나와요. TV로 돌아오려면 로그인 화면에서 TV 계정을 고르거나 PC를 다시 켜세요.', yes: 'PC 모드로', icon: 'desktop',
+      action: async () => { await post('pc-mode'); toast('로그아웃하는 중이에요…', 60000); },
+    }),
+  };
+
   const RECOVERY = [
     {
       icon: 'refresh', label: '앱 다시 시작', desc: '화면이 멈췄거나 이상할 때',
@@ -219,12 +236,13 @@
       }),
     },
     {
-      icon: 'desktop', label: 'PC 모드로 나가기', desc: '바탕화면을 써요 · 리모컨 홈 버튼으로 돌아와요',
+      icon: 'power', label: 'PC 끄기', desc: '다 보고 전원을 끌 때', danger: true,
       run: () => confirmThen({
-        title: 'PC 모드로 나갈까요?', body: '키보드·마우스로 쓰는 바탕화면이 나와요. 리모컨 홈 버튼을 누르면 TV 화면으로 돌아와요.', yes: 'PC 모드로', icon: 'desktop',
-        action: async () => { await post('pc-mode'); toast('PC 모드로 바꾸는 중이에요…'); },
+        title: 'PC를 끌까요?', body: '다시 켤 때는 PC 본체의 전원 버튼을 누르세요.', yes: '끄기', icon: 'power', danger: true,
+        action: async () => { await post('power-off'); toast('PC를 끄는 중이에요…', 60000); },
       }),
     },
+    PC_MODE,
     { icon: 'login', label: '넷플릭스 다시 로그인', desc: '로그인 화면을 엽니다', run: () => openService(SERVICES[0], 'loginUrl') },
     { icon: 'login', label: '디즈니+ 다시 로그인', desc: '로그인 화면을 엽니다', run: () => openService(SERVICES[1], 'loginUrl') },
     { icon: 'qr', label: '폰 리모컨 주소 보기', desc: 'QR 코드와 PIN', run: () => push(qrLayer) },
@@ -297,6 +315,12 @@
     yesBtn.textContent = yes;
     if (danger) yesBtn.classList.add('danger');
     box.append(noBtn, yesBtn);
+    // 마우스로도 누를 수 있게: 누른 버튼으로 포커스를 옮긴 뒤 확인과 같은 동작
+    [noBtn, yesBtn].forEach((btn, i) => btn.addEventListener('click', () => {
+      const L = top();
+      if (!L || !L.items().includes(btn)) return;
+      L.index = i; paint(); L.ok();
+    }));
     push(listLayer({
       open() { show($('confirm')); },
       close() { hide($('confirm')); },
@@ -397,7 +421,31 @@
   // 마우스로 눌러도 동작하게(폰 리모컨 터치패드 대비)
   tileEls.forEach((el, i) => el.addEventListener('click', () => { homeLayer.index = i; paint(); homeLayer.ok(); }));
   helpEl.addEventListener('click', () => openRecovery());
-  menuItems.forEach((el, i) => el.addEventListener('click', () => { recoveryLayer.index = i; paint(); recoveryLayer.ok(); }));
+  menuItems.forEach((el, i) => el.addEventListener('click', () => {
+    while (layers.length && top() !== recoveryLayer && layers.includes(recoveryLayer)) pop();
+    recoveryLayer.index = i; paint(); recoveryLayer.ok();
+  }));
+  $('scrim').addEventListener('click', () => { while (layers.length > 1) pop(); });
+  $('qr').addEventListener('click', () => { if (top() === qrLayer) pop(); });
+  pcEl.addEventListener('click', () => {
+    while (layers.length > 1) pop();
+    homeLayer.index = PC; paint(); homeLayer.ok();
+  });
+
+  // 마우스를 움직이면 커서를 보이고, 4초 동안 가만히 있거나 리모컨을 누르면 숨긴다.
+  // 화면이 바뀔 때 브라우저가 만드는 제자리 mousemove(좌표가 같음)는 무시한다.
+  const rootEl = document.documentElement;
+  let mouseTimer = 0, mouseX = null, mouseY = null;
+  const hideCursor = () => { clearTimeout(mouseTimer); rootEl.classList.remove('mouse'); };
+  addEventListener('mousemove', (e) => {
+    const moved = mouseX !== null && (e.screenX !== mouseX || e.screenY !== mouseY);
+    mouseX = e.screenX; mouseY = e.screenY;
+    if (!moved) return;
+    rootEl.classList.add('mouse');
+    clearTimeout(mouseTimer);
+    mouseTimer = setTimeout(hideCursor, 4000);
+  }, true);
+  addEventListener('keydown', hideCursor, true);
   window.addEventListener('resize', paint);
 
   // ---------- 시작 ----------

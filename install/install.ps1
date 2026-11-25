@@ -345,13 +345,18 @@ Enable-Wake
 # ---------- 10. 바로가기 ----------
 Step '바탕화면 "TV 모드" 바로가기(PC 모드에서 TV 화면으로 돌아갈 때)'
 $ws = New-Object -ComObject WScript.Shell
-$lnk = $ws.CreateShortcut($Shortcut)
+# WScript 바로가기는 시스템 ANSI 코드페이지가 한글이 아니면(예: 1252) 한글 파일 이름으로 저장하지 못한다.
+# 영문 이름으로 저장한 뒤 .NET으로 이름을 바꾼다.
+$tmpLnk = Join-Path (Split-Path $Shortcut) 'settop-tv-mode.lnk'
+$lnk = $ws.CreateShortcut($tmpLnk)
 $lnk.TargetPath = $Exe
 $lnk.Arguments = '--tv'
 $lnk.WorkingDirectory = $InstallDir
 $lnk.IconLocation = "$env:SystemRoot\System32\imageres.dll,190"
 $lnk.Description = 'TV 화면(런처)으로 돌아가기'
 $lnk.Save()
+if (Test-Path -LiteralPath $Shortcut) { Remove-Item -LiteralPath $Shortcut -Force }
+[IO.File]::Move($tmpLnk, $Shortcut)
 Ok "$Shortcut"
 
 # ---------- 끝 ----------

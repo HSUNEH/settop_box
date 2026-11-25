@@ -291,6 +291,12 @@ func KillTree(pid int) error { return run("taskkill", "/PID", strconv.Itoa(pid),
 
 func Reboot() error { return run("shutdown", "/r", "/t", "0") }
 
+// PowerOff 는 PC를 끈다(빠른 시작이 켜져 있어도 완전 종료가 아니라 윈도우 기본 종료와 같다).
+func PowerOff() error { return run("shutdown", "/s", "/t", "0") }
+
+// SignOut 은 지금 계정에서 로그아웃한다.
+func SignOut() error { return run("shutdown", "/l") }
+
 // Suspend 는 시험용: 브라우저를 멈춘 상태로 만든다(스펙 성공 기준 5).
 func Suspend(pid int) error {
 	h, err := windows.OpenProcess(0x0800 /* PROCESS_SUSPEND_RESUME */, false, uint32(pid))

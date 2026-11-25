@@ -31,11 +31,14 @@ type Config struct {
 	YouTubeUA   string
 	Dev         bool          // 런처·주입 스크립트의 개발용 키 별칭
 	Lite        bool          // 런처 움직임 끄기
+	SignOutOnPC bool          // PC 모드 = 윈도우 로그아웃(TV 계정에서만 켠다. 꺼져 있으면 탐색기를 띄운다)
 	LockIdle    time.Duration // 리모컨 입력이 이만큼 없으면 잠금(0이면 끔). 재생 중에는 잠그지 않는다
 }
 
 // 유튜브 TV 화면(youtube.com/tv)을 여는 스마트TV 사용자 에이전트. 실제 PC에서 동작을 확인하고 바꾼다(스펙 결정 10).
 const DefaultYouTubeUA = "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36"
+
+const volumeStep = 4 // 음량 버튼 한 번에 바꾸는 크기(%)
 
 const (
 	ModeTV = "tv"
@@ -142,7 +145,7 @@ func (a *Agent) Run() error {
 	go func() { log.Fatal(http.Serve(a.remote, a.remoteHandler())) }()
 
 	var hk []osctl.Hotkey
-	for _, id := range []string{"home", "shortcut", "input"} {
+	for _, id := range []string{"home", "shortcut", "input", "vol_up", "vol_down"} {
 		if k, ok := a.keymap[id]; ok {
 			hk = append(hk, osctl.Hotkey{ID: id, VK: k.VK, Ctrl: k.Ctrl, Alt: k.Alt, Shift: k.Shift})
 		}
@@ -164,6 +167,29 @@ func (a *Agent) onHotkey(id string) {
 		a.Recovery()
 	case "input":
 		a.Lock("외부입력 버튼")
+	case "vol_up", "vol_down":
+		a.Volume(id)
+	}
+}
+
+// Volume 은 PC 음량을 바꾸고 지금 화면(넷플릭스·디즈니+·유튜브·런처) 위에 표시한다(스펙 결정 27).
+// 셸을 바꾼 TV 계정에는 탐색기가 없어 윈도우 음량 키가 동작하지 않으므로 재생 장치를 직접 조절한다.
+func (a *Agent) Volume(id string) {
+	if a.Locked() {
+		return // Btv를 보는 동안
+	}
+	a.Touch()
+	delta := volumeStep
+	if id == "vol_down" {
+		delta = -volumeStep
+	}
+	percent, err := osctl.ChangeVolume(delta)
+	if err != nil {
+		log.Printf("음량 조절 실패: %v", err)
+		return
+	}
+	if a.Mode() == ModeTV {
+		a.b.eval(fmt.Sprintf("globalThis.SettopUI && SettopUI.osd('음량 %d')", percent))
 	}
 }
 
@@ -398,7 +424,8 @@ func (a *Agent) RestartBrowser() {
 	}
 }
 
-// EnterPCMode 는 브라우저를 닫고 바탕화면을 띄운다(스펙 결정 24).
+// EnterPCMode 는 브라우저를 닫고 TV 계정에서 로그아웃한다(스펙 결정 24).
+// TV 계정이 아닌 곳(개발)에서는 로그아웃하지 않고 바탕화면만 띄운다.
 func (a *Agent) EnterPCMode() {
 	a.mu.Lock()
 	if a.mode == ModePC {
@@ -407,8 +434,15 @@ func (a *Agent) EnterPCMode() {
 	}
 	a.mode = ModePC
 	a.mu.Unlock()
-	log.Print("PC 모드")
+	log.Printf("PC 모드(로그아웃=%v)", a.cfg.SignOutOnPC)
 	a.b.stop()
+	if a.cfg.SignOutOnPC {
+		if err := osctl.SignOut(); err != nil {
+			log.Printf("로그아웃 실패(%v) → TV 모드로 되돌림", err)
+			a.EnterTVMode()
+		}
+		return
+	}
 	if !osctl.ExplorerRunning() {
 		if err := osctl.StartExplorer(); err != nil {
 			log.Printf("탐색기 시작 실패: %v", err)
@@ -463,6 +497,9 @@ func (a *Agent) PressButton(id string) error {
 	case "shortcut":
 		go a.Recovery()
 		return nil
+	case "vol_up", "vol_down":
+		go a.Volume(id)
+		return nil
 	}
 	k, ok := a.keymap[id]
 	if !ok {
@@ -495,6 +532,15 @@ func (a *Agent) Reboot() {
 	a.b.stop()
 	if err := osctl.Reboot(); err != nil {
 		log.Printf("PC 다시 시작 실패: %v", err)
+	}
+}
+
+// PowerOff 는 브라우저를 닫고 PC를 끈다(복구 메뉴 'PC 끄기').
+func (a *Agent) PowerOff() {
+	log.Print("PC 끄기")
+	a.b.stop()
+	if err := osctl.PowerOff(); err != nil {
+		log.Printf("PC 끄기 실패: %v", err)
 	}
 }
 

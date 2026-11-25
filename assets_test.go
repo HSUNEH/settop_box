@@ -33,7 +33,7 @@ func TestKeymapParses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(m) != 26 || m["home"].Code != "KeyH" {
+	if len(m) != 28 || m["home"].Code != "KeyH" {
 		t.Errorf("버튼 %d개, home=%+v", len(m), m["home"])
 	}
 }

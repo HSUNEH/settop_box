@@ -38,7 +38,6 @@ html, body {
   font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   font-feature-settings: "tnum" 0;
   -webkit-font-smoothing: antialiased;
-  cursor: none;
 }
 
 body {
@@ -47,7 +46,10 @@ body {
   position: relative;
 }
 
-button { font: inherit; color: inherit; cursor: none; background: none; border: none; padding: 0; }
+button { font: inherit; color: inherit; background: none; border: none; padding: 0; }
+/* 커서: 평소(리모컨)엔 숨기고, 마우스를 움직이면 화면 어디서나 보인다(launcher.js가 html.mouse를 켜고 끈다) */
+html:not(.mouse), html:not(.mouse) * { cursor: none !important; }
+html.mouse { cursor: default; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- 배경 빛 ---------- */
@@ -233,6 +235,20 @@ header, main, footer { position: relative; z-index: 1; }
 }
 .chip svg { width: 1.5vw; height: 1.5vw; color: var(--faint); }
 .chip b { color: var(--fg); font-weight: 700; }
+/* PC 모드 버튼: 평소엔 흐리게, 고르거나 커서를 올리면 또렷하게 */
+.pc-mode-btn {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 99vw;
+  padding: 1vh 1.5vw;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: color 200ms var(--ease), background 200ms var(--ease), opacity 200ms var(--ease), transform 380ms var(--spring);
+}
+.pc-mode-btn:hover { opacity: 1; color: var(--fg); border-color: rgba(255, 255, 255, 0.5); }
+.pc-mode-btn.focused { opacity: 1; color: #000; background: #fff; border-color: #fff; transform: scale(1.12); }
+.pc-mode-btn.focused svg { color: #000; }
+.menu-item, .confirm-buttons button, .tile, .help { cursor: pointer; }
 
 /* ---------- 복구 메뉴: 오른쪽 시트 ---------- */
 .scrim {
