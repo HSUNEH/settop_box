@@ -55,7 +55,12 @@
       content.appendChild(c);
     }
     let page = 0;
-    const go = (d) => { page = Math.max(0, Math.min(1, page + d)); content.style.transform = `translateX(${-page * 100}%)`; };
+    // 넷플릭스처럼 넘길 때마다 카드 요소를 새로 그린다
+    const go = (d) => {
+      page = Math.max(0, Math.min(1, page + d));
+      content.style.transform = `translateX(${-page * 100}%)`;
+      for (const c of content.querySelectorAll('.title-card-container')) c.replaceWith(c.cloneNode(true));
+    };
     row.querySelector('.handleNext').onclick = () => go(1);
     row.querySelector('.handlePrev').onclick = () => go(-1);
     rows.appendChild(row);

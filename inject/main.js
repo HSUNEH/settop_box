@@ -101,6 +101,19 @@
   }
 
   // ---------- 넷플릭스·디즈니+ ----------
+  if (site.hideScrollbar) {
+    const css = '*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}';
+    const addStyle = () => {
+      if (!document.documentElement || document.getElementById('settop-noscrollbar')) return;
+      const st = document.createElement('style');
+      st.id = 'settop-noscrollbar';
+      st.textContent = css;
+      document.documentElement.appendChild(st);
+    };
+    addStyle();
+    addEventListener('DOMContentLoaded', addStyle);
+  }
+
   const player = SettopPlayer.create(site, ui, host);
   const focus = SettopFocus.create(site, ui, { paused: () => player.active() || panel.isOpen() });
   const panel = SettopPanel.create(ui, SettopHangul, {

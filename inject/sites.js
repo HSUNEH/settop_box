@@ -10,9 +10,11 @@
       // 넷플릭스 줄(row)은 스크롤이 아니라 좌우 화살표(handle)로 넘긴다. 화면 밖 카드는 고르지 않는다.
       safeScroll: true,
       onlyOnscreenX: true,
+      // 오른쪽 세로 스크롤바가 늘 떠 있었다(2026-11-28 사용자 제보). 리모컨만 쓰므로 숨긴다.
+      hideScrollbar: true,
       row: '.lolomoRow, .rowContainer',
-      rowNext: '.handleNext',
-      rowPrev: '.handlePrev',
+      rowNext: '.handleNext, [class*="handleNext"]',
+      rowPrev: '.handlePrev, [class*="handlePrev"]',
       ignore: '.handle, .pagination-indicator, .skip-link',
       modal: '.previewModal--container.detail-modal, [role="dialog"], [aria-modal="true"]',
       isPlayer: (loc) => /\/watch(\/|$)/.test(loc.pathname),

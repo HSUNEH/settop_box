@@ -57,6 +57,17 @@ function check(name, ok, detail) {
   await shot('e2e-01-row');
   await press('ArrowRight', 1200);
   check('줄 끝에서 오른쪽 → 줄 화살표로 다음 묶음(7번째 카드)', (await cur()) === '지금 7', await cur());
+  const ringInView = () => page.evaluate(() => {
+    const r = document.querySelector('settop-ui').shadowRoot.querySelector('.ring').getBoundingClientRect();
+    return r.left >= 0 && r.right <= innerWidth;
+  });
+  check('다음 묶음의 첫 카드가 화면 안에 다 보임', await ringInView());
+  await press('ArrowRight', 300);
+  check('오른쪽 → 8번째 카드', (await cur()) === '지금 8', await cur());
+  await press('ArrowLeft', 300);
+  await press('ArrowLeft', 1200);
+  check('왼쪽 끝에 걸친 카드 → 이전 묶음으로 넘김(6번째 카드)', (await cur()) === '지금 6' && await ringInView(), await cur());
+  check('스크롤바 숨김 스타일', await page.evaluate(() => !!document.getElementById('settop-noscrollbar')));
   await press('ArrowDown', 600);
   check('아래 → 둘째 줄', /^한국/.test(await cur()), await cur());
   await press('Enter', 600);

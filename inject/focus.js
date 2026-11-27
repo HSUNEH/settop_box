@@ -18,7 +18,8 @@
     const paused = (opts && opts.paused) || (() => false);
     const sel = site.extra ? BASE_SEL + ',' + site.extra : BASE_SEL;
     // auto: 지금 포커스를 사용자가 아니라 pickInitial이 골랐다(나중에 입력란이 나타나면 그리로 옮긴다)
-    const state = { current: null, enabled: true, url: location.href, busy: false, auto: false };
+    // lastRect: 테두리가 마지막으로 있던 자리. 사이트가 카드를 새로 그려 요소가 사라져도 근처에서 다시 고른다.
+    const state = { current: null, enabled: true, url: location.href, busy: false, auto: false, lastRect: null };
 
     // ---------- 후보 모으기 ----------
     function roots() {
@@ -118,6 +119,27 @@
       return primary + perpGap * 2 + 40;
     }
 
+    // 화면 가로 안에 보이는 비율(0~1). 넷플릭스 줄 끝에 반쯤 걸친 카드를 가려낸다.
+    function onscreenX(r) {
+      if (r.width <= 0) return 0;
+      return Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) / r.width;
+    }
+
+    // 사라진 요소가 있던 자리에서 가장 가까운 후보(가로로 다 보이는 것 먼저)
+    function nearest(rect, list) {
+      list = list || candidates();
+      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      let best = null, bestScore = Infinity;
+      for (const el of list) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight) continue;
+        const s = Math.abs(r.top + r.height / 2 - cy) * 2 + Math.abs(r.left + r.width / 2 - cx) +
+          (onscreenX(r) < 0.9 ? 5000 : 0);
+        if (s < bestScore) { bestScore = s; best = el; }
+      }
+      return best;
+    }
+
     function pickInitial(list) {
       list = list || candidates();
       if (!list.length) return null;
@@ -149,9 +171,11 @@
       if (m && m !== modalEl) {
         if (!modalEl) beforeModal = state.current;
         modalEl = m;
+        state.lastRect = null;
         if (state.current && !m.contains(state.current)) state.current = null;
       } else if (!m && modalEl) {
         modalEl = null;
+        state.lastRect = null;
         if (beforeModal && beforeModal.isConnected && visible(beforeModal)) state.current = beforeModal;
         beforeModal = null;
       }
@@ -168,9 +192,14 @@
     }
 
     function ensureCurrent() {
-      if (location.href !== state.url) { state.url = location.href; state.current = null; }
+      if (location.href !== state.url) { state.url = location.href; state.current = null; state.lastRect = null; }
       trackModal();
-      if (!valid(state.current)) { state.current = pickInitial(); state.auto = true; }
+      if (!valid(state.current)) {
+        // 사이트가 카드를 다시 그려 테두리 자리의 요소가 바뀌었으면 그 근처에서 고른다(왼쪽 위로 튀지 않게)
+        const near = state.lastRect && !state.auto && nearest(state.lastRect);
+        if (near) state.current = near;
+        else { state.current = pickInitial(); state.auto = true; }
+      }
       else if (state.auto && !state.current.matches(TEXT_INPUT)) {
         const input = visibleTextInput();
         if (input) state.current = input;
@@ -210,17 +239,14 @@
         const s = score(dir, a, el.getBoundingClientRect());
         if (s < bestScore) { bestScore = s; best = el; }
       }
-      // 같은 줄에 다음 칸이 없으면: 넷플릭스는 줄 화살표를 눌러 다음 묶음을 연다
+      // 같은 줄에 다음 칸이 없거나, 다음 칸이 화면 끝에 반쯤 걸쳐 있으면(넷플릭스 줄 끝 카드):
+      // 줄 화살표를 눌러 다음 묶음을 연다
       const sameRow = best && bestScore < SAME_LINE;
-      if ((dir === 'left' || dir === 'right') && !sameRow && site.row) {
-        const row = cur.closest(site.row);
-        const handle = row && row.querySelector(dir === 'right' ? site.rowNext : site.rowPrev);
-        if (handle) {
-          state.busy = true;
-          handle.click();
-          await wait(650);
-          state.busy = false;
-          return move(dir);
+      if ((dir === 'left' || dir === 'right') && site.row) {
+        const peek = sameRow && onscreenX(best.getBoundingClientRect()) < 0.9 ? best : null;
+        if (!sameRow || peek) {
+          const handle = rowHandle(cur, dir);
+          if (handle && await pageRow(dir, cur, handle, peek)) return true;
         }
       }
       // 아래로 더 없으면 페이지를 내려 새 줄을 불러온다
@@ -243,6 +269,50 @@
       return true;
     }
 
+    // 카드가 든 줄의 좌우 화살표
+    function rowHandle(cur, dir) {
+      const hs = dir === 'right' ? site.rowNext : site.rowPrev;
+      const row = cur.closest(site.row);
+      if (row) return row.querySelector(hs);
+      // 줄 선택자가 안 맞으면: 화살표가 하나만 든 가장 가까운 조상에서 찾는다
+      for (let a = cur.parentElement, i = 0; a && a !== document.body && i < 10; a = a.parentElement, i++) {
+        const found = a.querySelectorAll(hs);
+        if (found.length === 1) return found[0];
+        if (found.length > 1) return null;
+      }
+      return null;
+    }
+
+    // 줄 화살표를 누르고, 넘어간 묶음에서 이어지는 카드로 테두리를 옮긴다.
+    // 넷플릭스는 넘길 때 카드 요소를 새로 그리므로 요소가 아니라 줄 위치로 다시 찾는다.
+    async function pageRow(dir, cur, handle, peek) {
+      const row = cur.closest(site.row);
+      const ref = peek || cur;
+      const before = ref.getBoundingClientRect();
+      const curRect = cur.getBoundingClientRect();
+      state.busy = true;
+      handle.click();
+      await wait(650);
+      state.busy = false;
+      const after = ref.isConnected ? ref.getBoundingClientRect() : null;
+      if (after && Math.abs(after.left - before.left) < 20) return false; // 넘어가지 않았다
+      if (peek && peek.isConnected && visible(peek) && onscreenX(peek.getBoundingClientRect()) >= 0.9) { set(peek); return true; }
+      const inRow = (el) => {
+        if (row && row.isConnected) return row.contains(el);
+        const r = el.getBoundingClientRect();
+        return Math.min(r.bottom, curRect.bottom) - Math.max(r.top, curRect.top) > curRect.height / 2;
+      };
+      let pick = null;
+      for (const el of candidates()) {
+        const r = el.getBoundingClientRect();
+        if (!inRow(el) || onscreenX(r) < 0.9) continue;
+        if (!pick || (dir === 'right' ? r.left < pick.r.left : r.left > pick.r.left)) pick = { el, r };
+      }
+      if (!pick) return false;
+      set(pick.el);
+      return true;
+    }
+
     function activate() {
       const el = ensureCurrent();
       if (!el) return null;
@@ -254,7 +324,9 @@
 
     function draw() {
       if (!state.enabled || paused() || !state.current || !state.current.isConnected) { ui.ring(null); return; }
-      ui.ring(state.current.getBoundingClientRect());
+      const r = state.current.getBoundingClientRect();
+      if (r.width > 0) state.lastRect = r;
+      ui.ring(r);
     }
 
     // 스크롤·애니메이션 중에도 테두리가 따라가게
