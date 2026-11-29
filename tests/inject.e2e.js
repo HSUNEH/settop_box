@@ -147,6 +147,37 @@ function check(name, ok, detail) {
   const out = await page.evaluate(() => document.getElementById('out').textContent);
   check('아래로 이동해 로그인 버튼 누름', out === '로그인: ba@ / 3자', out);
 
+  // ---------- 유튜브 광고 ----------
+  console.log('유튜브 광고');
+  const yt = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  yt.on('pageerror', (e) => errors.push(String(e)));
+  await yt.addInitScript({ content: bundle({ site: 'youtube', launcherUrl: BASE + '/launcher/' }) });
+  await yt.goto(BASE + '/tests/fixtures/youtube/index.html');
+  await yt.waitForFunction(() => window.result && window.result.fetch, null, { timeout: 3000 }).catch(() => {});
+  const r = await yt.evaluate(() => window.result);
+  const noAds = (o) => !!o && !('adPlacements' in o) && !('playerAds' in o) && !('adSlots' in o);
+  check('JSON.parse 영상 정보에서 광고 항목 지움', noAds(r.parse) && 'playabilityStatus' in r.parse, r.parse);
+  check('fetch 응답(r.json())에서 광고 항목 지움', noAds(r.fetch) && r.fetch.videoDetails.videoId === 'x', r.fetch);
+  check('ytInitialPlayerResponse 에서 광고 항목 지움', noAds(r.initial), r.initial);
+  check('playerResponse 로 감싼 응답에서도 지움', noAds(r.wrapped.playerResponse), r.wrapped);
+  check('영상 정보가 아닌 응답은 그대로', Array.isArray(r.other.adSlots), r.other);
+  check('JSON.parse 가 원래 함수처럼 보임', await yt.evaluate(() => JSON.parse.toString().includes('[native code]')));
+  await yt.evaluate(() => { const v = document.getElementById('v'); v.muted = false; v.playbackRate = 1.5; window.startAd(15); });
+  await yt.waitForTimeout(600);
+  const during = await yt.evaluate(() => { const v = document.getElementById('v'); return { muted: v.muted, rate: v.playbackRate, t: v.currentTime, clicks: window.skipClicks, s: window.__settopAds.state() }; });
+  check('광고 중: 소리 끔 + 16배', during.muted && during.rate === 16, during);
+  check('짧은 광고는 끝으로 넘김', Math.abs(during.t - 14.9) < 0.01, during);
+  check('건너뛰기 버튼을 누름', during.clicks > 0, during);
+  await yt.evaluate(() => window.endAd());
+  await yt.waitForTimeout(500);
+  const after = await yt.evaluate(() => { const v = document.getElementById('v'); return { muted: v.muted, rate: v.playbackRate, s: window.__settopAds.state() }; });
+  check('광고가 끝나면 소리·배속 되돌림', !after.muted && after.rate === 1.5 && !after.s.inAd && after.s.skipped === 1, after);
+  await yt.evaluate(() => window.startAd(600));
+  await yt.waitForTimeout(600);
+  const long = await yt.evaluate(() => ({ t: document.getElementById('v').currentTime, rate: document.getElementById('v').playbackRate }));
+  check('긴 영상(섞인 광고일 수 있음)은 넘기지 않고 16배만', long.t === 0 && long.rate === 16, long);
+  await yt.close();
+
   check('페이지 오류 없음', errors.length === 0, errors);
   console.log(`\n${pass}/${pass + fail} 통과`);
   await browser.close();

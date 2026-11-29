@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>가짜 유튜브</title>
+<style>body{margin:0;background:#000;color:#fff;font-family:sans-serif}video{width:100vw;height:100vh;background:#111;display:block}
+.skip{position:fixed;right:40px;bottom:80px;padding:12px 20px;background:#333;color:#fff;display:none}
+.ad-showing .skip{display:block}</style></head>
+<body>
+<script>
+  // 일반 유튜브처럼 첫 영상 정보를 전역 변수로 심는다
+  var ytInitialPlayerResponse = {"playabilityStatus":{"status":"OK"},"adPlacements":[{"id":1}]};
+</script>
+<div class="html5-video-player" id="player"><video id="v"></video><div class="ytp-ad-skip-button skip" id="skip">광고 건너뛰기</div></div>
+<script>
+  // 미디어 없이도 광고 길이·위치를 흉내 낸다
+  const v = document.getElementById('v');
+  let t = 0;
+  Object.defineProperty(v, 'duration', { get: () => window.fakeDuration });
+  Object.defineProperty(v, 'currentTime', { get: () => t, set: (x) => { t = x; } });
+  window.fakeDuration = 30;
+  window.skipClicks = 0;
+  document.getElementById('skip').addEventListener('click', () => { window.skipClicks++; });
+  window.startAd = (d) => { window.fakeDuration = d; t = 0; document.getElementById('player').classList.add('ad-showing'); };
+  window.endAd = () => { document.getElementById('player').classList.remove('ad-showing'); };
+
+  window.result = {};
+  const text = '{"playabilityStatus":{},"adPlacements":[1],"playerAds":[2]}';
+  result.parse = JSON.parse(text);
+  result.other = JSON.parse('{"contents":{},"adSlots":[1]}'); // 영상 정보가 아니면 그대로
+  result.initial = window.ytInitialPlayerResponse;
+  result.wrapped = JSON.parse('{"playerResponse":{"videoDetails":{},"adPlacements":[1]}}');
+  fetch('player.json').then((r) => r.json()).then((j) => { result.fetch = j; });
+</script></body></html>

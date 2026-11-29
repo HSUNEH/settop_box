@@ -8,6 +8,7 @@
     "inject/focus.js",
     "inject/panel.js",
     "inject/player.js",
+    "inject/youtube-ads.js",
     "inject/main.js"
   ]
 }
